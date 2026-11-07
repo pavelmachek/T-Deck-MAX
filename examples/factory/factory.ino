@@ -1077,6 +1077,9 @@ static void modem_detect_model(void)
 static bool A7682E_init(void)
 {
     modem_model_name = "4G Modem";
+
+return false;
+
     Serial.println("Place your board outside to catch satelite signal");
     phone_snapshot_reset(false);
 
