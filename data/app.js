@@ -824,11 +824,11 @@ var at = {
         print(status, details);
         //        var msg = status.operation + "," + status.mode + "," + status.mcc + status.mnc;
         if (this.last_status.operation != status.operation)
-            watch.newMsg(status.operation);
+            PhoneScreen.newMsg(status.operation);
         if (this.last_status.mode != status.mode)
-            watch.newMsg(status.mode);
+            PhoneScreen.newMsg(status.mode);
         if (this.last_status.mcc+this.last_status.mnc != status.mcc+status.mnc)
-            watch.newMsg(status.mcc+" "+status.mnc);
+            PhoneScreen.newMsg(status.mcc+" "+status.mnc);
 
         this.last_status = status;
         this.last_details = details;
@@ -883,7 +883,7 @@ var at = {
     periodic: function() {
         var now = Date.now();
         if ((now - this.last_ok) > at.period * 1.2)
-            watch.newMsg("!gone!");
+            PhoneScreen.newMsg("!gone!");
         print("p0: Wake modem?");
         __write_at(0, "\n"); /* Wake modem from powersave if any */
         setTimeout(at.periodic_1, 1000);
@@ -965,18 +965,18 @@ var at = {
 
     on_call: function() {
         /* Modem does ringtone on its own */
-        watch.newCall();
+        PhoneScreen.newCall();
     },
 
     on_sms: function() {
         this.sms_notify();
-        watch.newSms();
+        PhoneScreen.newSms();
     },
 
     on_ussd: function(msg) {
         print("Ussd:", msg);
         this.sms_notify();
-        watch.newUSSD();
+        PhoneScreen.newUSSD();
     },
 
     cmd: function(c, cb) {
@@ -1451,7 +1451,7 @@ var MenuScreen = {
       if (this.selected===1) App.open(StopwatchScreen);
       if (this.selected===2) App.open(AppointmentsScreen);
       if (this.selected===3) App.open(DrawScreen);
-      if (this.selected===4) App.open(PhoneScreen); /* FIXME: implement */
+      if (this.selected===4) App.open(PhoneScreen);
       if (this.selected===5) App.open(ClockScreen);
       return;
     }
@@ -1785,6 +1785,9 @@ function paper_init() {
       if (App.screen && App.screen.tick) {
           App.screen.tick();
       }
+      if (App.screen && App.screen.tick60) {
+          App.screen.tick60();
+      }
       ink.now();
   },1000);
 
@@ -1802,6 +1805,7 @@ var ClockScreen = {
     rows: 10,
     lastSlot: -1,
 
+    tick60: function () { ClockScreen.draw(); },
     draw: function () {
         var now = new Date();
         var slot = now.getMinutes() % (ClockScreen.cols*ClockScreen.rows);
@@ -2158,7 +2162,7 @@ function drawWatch(x, y, width, now, signalLevel, battery) {
     print("Drawwatch: all ok");
 }
 
-var watch = {
+var PhoneScreen = {
     // Configuration
     // In reality, +30 pixels horizontally, +15 vertically
 
@@ -2259,6 +2263,8 @@ var watch = {
         }, 60000);
     },
 
+    tick60: function() { PhoneScreen.draw() },
+
     draw: function() {
         var now = new Date();
 
@@ -2271,7 +2277,6 @@ var watch = {
         this.last_hour = hour;
 
         drawWatch(this.x, this.y, this.width, now, this.signalLevel(), this.battery);
-        ink.now();
     },
 
     // Convert RSSI to percentage
@@ -2302,7 +2307,7 @@ var t = {
         print("bat current", __get_hardware(0x104));
         print("bat percent", __get_hardware(0x105));
         print("remaining capacity", __get_hardware(0x106));
-        watch.newMsg("" + cur);
+        PhoneScreen.newMsg("" + cur);
         print("bat current", __get_hardware(0x104));
         print("bat current", cur);
         print("...test was", test);
@@ -2319,12 +2324,12 @@ g.reset();
 function at_periodic() {
     print("at periodic");
     at.periodic();
-    watch.draw(); // FIXME: We want to do it periodically, and we want it after modem cycle ends
+    PhoneScreen.draw(); // FIXME: We want to do it periodically, and we want it after modem cycle ends
 }
 
 /* Phone stuff */
 if (0) {
-    watch.init();
+    PhoneScreen.init();
     at_periodic();
     //var at_timer = setInterval(at_periodic, at.period);
 }

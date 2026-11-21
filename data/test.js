@@ -282,3 +282,6 @@ App.screen.draw();
 
 App.screen = DrawScreen;
 App.screen.draw();
+
+App.screen = PhoneScreen;
+App.screen.draw();
