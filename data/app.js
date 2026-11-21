@@ -1614,8 +1614,6 @@ var CommandScreen = {
   output: [],
   scroll: 0,
 
-  commands: {},
-
   // Return command without deleted characters
   getCommand: function() {
     var s = "";
@@ -1690,9 +1688,12 @@ var CommandScreen = {
     this.draw();
   },
 
+    stringWidth: function(s) {
+        return 10;
+    },
+
   // Draw screen
   draw: function() {
-    var g = global.g;
     var W = g.getWidth();
     var H = g.getHeight();
 
@@ -1708,22 +1709,11 @@ var CommandScreen = {
     var lineHeight = 10;
     var maxLines = Math.floor((H - 48) / lineHeight);
 
-    var start = Math.max(
-      0,
-      this.output.length - maxLines - this.scroll
-    );
-
-    var end = Math.min(
-      this.output.length,
-      start + maxLines
-    );
+    var start = Math.max(0, this.output.length - maxLines - this.scroll);
+    var end = Math.min(this.output.length, start + maxLines);
 
     for (var i = start; i < end; i++) {
-      g.drawString(
-        this.output[i],
-        4,
-        20 + (i - start) * lineHeight
-      );
+      g.drawString(this.output[i], 4, 20 + (i - start) * lineHeight);
     }
 
     // Input area
@@ -1738,7 +1728,7 @@ var CommandScreen = {
 
     for (var i = 0; i < this.command.length; i++) {
       var ch = this.command[i];
-      var cw = g.stringWidth(ch);
+        var cw = this.stringWidth(ch); /* FIXME */
 
       if (i === this.cursor) cursorX = x;
 
@@ -1769,16 +1759,8 @@ var CommandScreen = {
     if (!this.history.length) return;
 
     this.historyIndex += direction;
-
-    this.historyIndex = Math.max(
-      0,
-      Math.min(this.history.length, this.historyIndex)
-    );
-
-    this.command =
-      this.historyIndex === this.history.length
-        ? ""
-        : this.history[this.historyIndex];
+    this.historyIndex = Math.max(0, Math.min(this.history.length, this.historyIndex));
+    this.command = this.historyIndex === this.history.length ? "" : this.history[this.historyIndex];
 
     this.deleted = [];
 
@@ -1811,19 +1793,11 @@ var CommandScreen = {
     this.cursor = 0;
     this.scroll = 0;
 
-    var parts = cmd.split(/\s+/);
-    var name = parts.shift();
-
     try {
-      if (this.commands[name]) {
-        var result = this.commands[name](parts, cmd);
-
+        var result = "a result";
         if (result !== undefined && result !== null) {
           this.print(result);
         }
-      } else {
-        this.print("Unknown command: " + name);
-      }
     } catch (e) {
       this.print("Error: " + e);
     }
@@ -1859,7 +1833,7 @@ var CommandScreen = {
       var width = 0;
 
       while (pos < this.command.length) {
-        var cw = g.stringWidth(this.command[pos]);
+        var cw = this.stringWidth(this.command[pos]);
 
         if (width + cw / 2 >= target) break;
 
