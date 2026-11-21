@@ -285,3 +285,6 @@ App.screen.draw();
 
 App.screen = PhoneScreen;
 App.screen.draw();
+
+App.screen = CommandScreen;
+App.screen.draw();

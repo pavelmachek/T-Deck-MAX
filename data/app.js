@@ -1401,7 +1401,7 @@ var MainScreen = {
 
 var MenuScreen = {
   selected: 1,
-  num: 5,
+  num: 6,
 
   items: [
     {name:"Countdown",screen:null},
@@ -1409,7 +1409,8 @@ var MenuScreen = {
     {name:"Appointments",screen:null},
     {name:"Draw",screen:null},
     {name:"Phone",screen:null},
-    {name:"Clock",screen:null}
+    {name:"Clock",screen:null},
+    {name:"Command",screen:null}
   ],
 
   draw: function() {
@@ -1453,6 +1454,7 @@ var MenuScreen = {
       if (this.selected===3) App.open(DrawScreen);
       if (this.selected===4) App.open(PhoneScreen);
       if (this.selected===5) App.open(ClockScreen);
+      if (this.selected===6) App.open(CommandScreen);
       return;
     }
 
@@ -1595,6 +1597,33 @@ var StopwatchScreen = {
   tick: function() {
     if (App.screen===this) this.draw();
   }
+};
+
+// ==================================================
+// COMMAND SCREEN
+// ==================================================
+
+var CommandScreen = {
+  command: "cmd",
+
+  draw: function() {
+    UI.clear();
+    UI.header("STOPWATCH");
+
+    UI.center(command, 70,38);
+    UI.center("hello world",112,14);
+
+    UI.footer("","");
+  },
+
+  v_button: function(b) {
+    if (b===UI.b_back) {
+      App.open(MenuScreen);
+      return;
+    }
+
+    this.draw();
+  },
 };
 
 // ==================================================
@@ -2200,12 +2229,16 @@ var PhoneScreen = {
         this.move();
     },
 
-    jump: function(sx, sy) {
-        while (1) {
-            if (this.block + 1 >= this.numx*this.numy) {
+    cls: function() {
                 this.block = 0;
                 ink.cls();
                 this.jump_to();
+    },
+
+    jump: function(sx, sy) {
+        while (1) {
+            if (this.block + 1 >= this.numx*this.numy) {
+                this.cls();
                 return;
             }
             this.block += 1;
@@ -2263,11 +2296,8 @@ var PhoneScreen = {
         }, 60000);
     },
 
-    tick60: function() { PhoneScreen.draw() },
-
-    draw: function() {
+    tick60: function() {
         var now = new Date();
-
         var hour = now.getHours();
         var minute = now.getMinutes();
 
@@ -2277,6 +2307,11 @@ var PhoneScreen = {
         this.last_hour = hour;
 
         drawWatch(this.x, this.y, this.width, now, this.signalLevel(), this.battery);
+    },
+
+    draw: function() {
+        this.cls();
+        this.tick60();
     },
 
     // Convert RSSI to percentage
