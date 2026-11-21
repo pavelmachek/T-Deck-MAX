@@ -1604,13 +1604,295 @@ var StopwatchScreen = {
 // ==================================================
 
 var CommandScreen = {
-  command: "cmd",
+  command: "",
+  deleted: [],
+  cursor: 0,
 
+  history: [],
+  historyIndex: 0,
+
+  output: [],
+  scroll: 0,
+
+  commands: {},
+
+  // Return command without deleted characters
+  getCommand: function() {
+    var s = "";
+    for (var i = 0; i < this.command.length; i++) {
+      if (!this.deleted[i]) s += this.command[i];
+    }
+    return s;
+  },
+
+  // Insert character at cursor
+  insert: function(ch) {
+    this.command =
+      this.command.substring(0, this.cursor) +
+      ch +
+      this.command.substring(this.cursor);
+
+    this.deleted.splice(this.cursor, 0, false);
+    this.cursor++;
+  },
+
+  // Strike through previous character
+  backspace: function() {
+    if (this.cursor > 0) {
+      this.deleted[this.cursor - 1] = true;
+      this.cursor--;
+    }
+  },
+
+  // Strike through next character
+  deleteForward: function() {
+    if (this.cursor < this.command.length) {
+      this.deleted[this.cursor] = true;
+    }
+  },
+
+  // Keyboard input
+  key: function(key) {
+    if (typeof key === "string") {
+      if (key === "\b") {
+        this.backspace();
+      } else if (key === "\x7F") {
+        this.deleteForward();
+      } else if (key === "\n" || key === "\r") {
+        this.execute();
+        return;
+      } else if (key.length === 1) {
+        this.insert(key);
+      }
+    } else {
+      switch (key) {
+        case 8:
+          this.backspace();
+          break;
+        case 13:
+          this.execute();
+          return;
+        case 37:
+          this.cursor = Math.max(0, this.cursor - 1);
+          break;
+        case 39:
+          this.cursor = Math.min(this.command.length, this.cursor + 1);
+          break;
+        case 38:
+          this.navigateHistory(-1);
+          break;
+        case 40:
+          this.navigateHistory(1);
+          break;
+      }
+    }
+
+    this.draw();
+  },
+
+  // Draw screen
   draw: function() {
-    UI.clear();
-    UI.header("STOPWATCH");
+    var g = global.g;
+    var W = g.getWidth();
+    var H = g.getHeight();
 
-    UI.center(command, 70,38);
+    g.clear();
+
+    // Header
+    g.setColor(0, 0, 0);
+    g.setFont("Vector", 16);
+    g.drawString("COMMAND", 4, 4);
+    g.drawLine(0, 16, W, 16);
+
+    // Output
+    var lineHeight = 10;
+    var maxLines = Math.floor((H - 48) / lineHeight);
+
+    var start = Math.max(
+      0,
+      this.output.length - maxLines - this.scroll
+    );
+
+    var end = Math.min(
+      this.output.length,
+      start + maxLines
+    );
+
+    for (var i = start; i < end; i++) {
+      g.drawString(
+        this.output[i],
+        4,
+        20 + (i - start) * lineHeight
+      );
+    }
+
+    // Input area
+    var y = H - 24;
+    g.drawLine(0, y - 3, W, y - 3);
+
+    g.drawString(">", 4, y + 3);
+
+    // Render characters, including deleted ones
+    var x = 14;
+    var cursorX = x;
+
+    for (var i = 0; i < this.command.length; i++) {
+      var ch = this.command[i];
+      var cw = g.stringWidth(ch);
+
+      if (i === this.cursor) cursorX = x;
+
+      g.drawString(ch, x, y + 3);
+
+      if (this.deleted[i]) {
+        g.drawLine(
+          x,
+          y + 7,
+          x + Math.max(1, cw - 1),
+          y + 7
+        );
+      }
+
+      x += cw;
+    }
+
+    if (this.cursor === this.command.length) {
+      cursorX = x;
+    }
+
+    // Cursor
+    g.drawLine(cursorX, y + 2, cursorX, y + 11);
+  },
+
+  // Move through command history
+  navigateHistory: function(direction) {
+    if (!this.history.length) return;
+
+    this.historyIndex += direction;
+
+    this.historyIndex = Math.max(
+      0,
+      Math.min(this.history.length, this.historyIndex)
+    );
+
+    this.command =
+      this.historyIndex === this.history.length
+        ? ""
+        : this.history[this.historyIndex];
+
+    this.deleted = [];
+
+    for (var i = 0; i < this.command.length; i++) {
+      this.deleted.push(false);
+    }
+
+    this.cursor = this.command.length;
+  },
+
+  // Execute command
+  execute: function() {
+    var cmd = this.getCommand().trim();
+
+    if (!cmd) {
+      this.command = "";
+      this.deleted = [];
+      this.cursor = 0;
+      this.draw();
+      return;
+    }
+
+    this.output.push("> " + cmd);
+
+    this.history.push(cmd);
+    this.historyIndex = this.history.length;
+
+    this.command = "";
+    this.deleted = [];
+    this.cursor = 0;
+    this.scroll = 0;
+
+    var parts = cmd.split(/\s+/);
+    var name = parts.shift();
+
+    try {
+      if (this.commands[name]) {
+        var result = this.commands[name](parts, cmd);
+
+        if (result !== undefined && result !== null) {
+          this.print(result);
+        }
+      } else {
+        this.print("Unknown command: " + name);
+      }
+    } catch (e) {
+      this.print("Error: " + e);
+    }
+
+    this.draw();
+  },
+
+  // Print output
+  print: function(text) {
+    var lines = String(text).split("\n");
+
+    for (var i = 0; i < lines.length; i++) {
+      this.output.push(lines[i]);
+    }
+  },
+
+  // Clear output
+  clear: function() {
+    this.output = [];
+    this.scroll = 0;
+    this.draw();
+  },
+
+  // Touch interaction
+  touch: function(x, y) {
+    var g = global.g;
+    var H = g.getHeight();
+
+    if (y >= H - 24) {
+      // Position cursor according to character width
+      var target = Math.max(0, x - 14);
+      var pos = 0;
+      var width = 0;
+
+      while (pos < this.command.length) {
+        var cw = g.stringWidth(this.command[pos]);
+
+        if (width + cw / 2 >= target) break;
+
+        width += cw;
+        pos++;
+      }
+
+      this.cursor = pos;
+    } else {
+      // Scroll output
+      if (y < H / 2) {
+        this.scroll = Math.min(
+          this.output.length,
+          this.scroll + 1
+        );
+      } else {
+        this.scroll = Math.max(0, this.scroll - 1);
+      }
+    }
+
+    this.draw();
+  },
+
+  // Show screen
+  show: function() {
+    this.draw();
+  },
+
+  x_draw: function() {
+    UI.clear();
+    UI.header("COMMAND LINE");
+
+    UI.center(this.command, 70,38);
     UI.center("hello world",112,14);
 
     UI.footer("","");
