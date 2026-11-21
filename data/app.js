@@ -62,8 +62,9 @@ function __touch(d, x, y) {
 }
 
 function __key(press, v) {
-  /* FIXME */
-  print('Key:', press, v);
+    /* FIXME: going through Bangle.on would be nicer */
+    print('Key:', press, v);
+    App.key(press, v);
   return 0;
 }
 
@@ -1309,6 +1310,12 @@ var App = {
     }
   },
 
+  key: function(press, val) {
+      if (this.screen && this.screen.key) {
+                this.screen.key(press, val);
+      }
+  },
+
   touch: function(button, xy) {
     if (this.screen && this.screen.touch) {
       this.screen.touch(button, xy);
@@ -1649,8 +1656,14 @@ var CommandScreen = {
     }
   },
 
+    key: function(press, v) {
+        if (!press)
+            return;
+        this.x_key(String.fromCharCode(v));
+    },
+
   // Keyboard input
-  key: function(key) {
+  x_key: function(key) {
     if (typeof key === "string") {
       if (key === "\b") {
         this.backspace();

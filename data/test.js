@@ -294,3 +294,5 @@ App.screen.key("o");
 App.screen.key("j");
 App.screen.key("\n");
 App.screen.execute();
+
+print(String.fromCharCode(65))
