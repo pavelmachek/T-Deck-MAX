@@ -1932,8 +1932,7 @@ var DemoScreen = {
     for (var i = 0; i < this.cols * this.rows; i++) {
       this.cells.push({
         black: Math.random() < 0.5,
-        age: this.minAge +
-          Math.random() * (this.maxAge - this.minAge),
+        age: this.minAge + Math.random() * (this.maxAge - this.minAge),
         lastFlip: 0,
         stopped: false,
         flips: 0
@@ -1973,7 +1972,7 @@ var DemoScreen = {
 
     var cell = this.cells[i];
 
-    g.setColor(cell.black ? 0 : 1);
+    g.setColor(cell.black ? 0 : 1, cell.black ? 0 : 1, cell.black ? 0 : 1);
     g.fillRect(
       x + 2,
       y + 2,
@@ -2000,40 +1999,20 @@ var DemoScreen = {
     }
 
     var now = Date.now();
-
     var elapsed = this.started
       ? Math.min(now - this.startTime, this.duration)
       : 0;
 
     var seconds = Math.floor(elapsed / 1000);
-
     var status = "READY";
 
-    if (this.started && !this.finished) {
-      status = "RUNNING";
-    }
+    if (this.started && !this.finished) { status = "RUNNING"; }
+    if (this.finished) { status = "INVERTED"; }
 
-    if (this.finished) {
-      status = "INVERTED";
-    }
+    UI.center(status, 158, 10);
+    UI.center(Math.floor(seconds / 60) + ":" + UI.pad(seconds % 60), 70, 10);
 
-    UI.center(
-      status,
-      158,
-      10
-    );
-
-    UI.center(
-      Math.floor(seconds / 60) + ":" +
-      UI.pad(seconds % 60),
-      170,
-      10
-    );
-
-    UI.footer(
-      "BACK",
-      this.started ? "" : "START"
-    );
+    UI.footer("BACK", this.started ? "" : "START");
   },
 
   // Periodic update
@@ -2059,7 +2038,8 @@ var DemoScreen = {
       // Stop refreshing this cell after its individual age
       if (now - this.startTime >= cell.age) {
         cell.stopped = true;
-        changed = true;
+          changed = true;
+          print("Cell", i, "stops");
         continue;
       }
 
@@ -2068,7 +2048,8 @@ var DemoScreen = {
         cell.black = !cell.black;
         cell.lastFlip = now;
         cell.flips++;
-        changed = true;
+          changed = true;
+          print("Cell", i, "flipping");
       }
     }
 
