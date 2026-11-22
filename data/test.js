@@ -296,3 +296,7 @@ App.screen.key("\n");
 App.screen.execute();
 
 print(String.fromCharCode(65))
+
+App.screen = DemoScreen;
+App.screen.draw();
+

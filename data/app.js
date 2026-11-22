@@ -1408,7 +1408,7 @@ var MainScreen = {
 
 var MenuScreen = {
   selected: 1,
-  num: 6,
+  num: 7,
 
   items: [
     {name:"Countdown",screen:null},
@@ -1417,7 +1417,8 @@ var MenuScreen = {
     {name:"Draw",screen:null},
     {name:"Phone",screen:null},
     {name:"Clock",screen:null},
-    {name:"Command",screen:null}
+    {name:"Command",screen:null},
+    {name:"Demo",screen:null}
   ],
 
   draw: function() {
@@ -1462,6 +1463,7 @@ var MenuScreen = {
       if (this.selected===4) App.open(PhoneScreen);
       if (this.selected===5) App.open(ClockScreen);
       if (this.selected===6) App.open(CommandScreen);
+      if (this.selected===7) App.open(DemoScreen);
       return;
     }
 
@@ -1836,7 +1838,6 @@ var CommandScreen = {
 
   // Touch interaction
   touch: function(x, y) {
-    var g = global.g;
     var H = g.getHeight();
 
     if (y >= H - 24) {
@@ -1894,6 +1895,229 @@ var CommandScreen = {
     this.draw();
   },
 };
+
+// ==================================================
+// DEMO SCREEN
+// ==================================================
+
+
+var DemoScreen = {
+  // Configuration
+  duration: 10 * 60 * 1000,
+  refreshInterval: 10 * 1000,
+
+  minAge: 30 * 1000,
+  maxAge: 9 * 60 * 1000,
+
+  cols: 6,
+  rows: 6,
+
+  // Grid geometry
+  x: 8,
+  y: 28,
+  cellW: 28,
+  cellH: 20,
+
+  // Runtime state
+  cells: [],
+  started: false,
+  finished: false,
+  startTime: 0,
+  endTime: 0,
+
+  // Initialize cells
+  init: function() {
+    this.cells = [];
+
+    for (var i = 0; i < this.cols * this.rows; i++) {
+      this.cells.push({
+        black: Math.random() < 0.5,
+        age: this.minAge +
+          Math.random() * (this.maxAge - this.minAge),
+        lastFlip: 0,
+        stopped: false,
+        flips: 0
+      });
+    }
+
+    this.started = false;
+    this.finished = false;
+    this.startTime = 0;
+    this.endTime = 0;
+  },
+
+  // Start test
+  start: function() {
+    this.init();
+
+    var now = Date.now();
+
+    this.started = true;
+    this.startTime = now;
+    this.endTime = now + this.duration;
+
+    for (var i = 0; i < this.cells.length; i++) {
+      this.cells[i].lastFlip = now;
+    }
+
+    this.draw();
+  },
+
+  // Draw individual cell
+  drawCell: function(i) {
+    var col = i % this.cols;
+    var row = Math.floor(i / this.cols);
+
+    var x = this.x + col * this.cellW;
+    var y = this.y + row * this.cellH;
+
+    var cell = this.cells[i];
+
+    g.setColor(cell.black ? 0 : 1);
+    g.fillRect(
+      x + 2,
+      y + 2,
+      x + this.cellW - 2,
+      y + this.cellH - 2
+    );
+
+    // Grid border
+    g.setColor(0, 0, 0);
+    g.drawRect(
+      x, y,
+      x + this.cellW,
+      y + this.cellH
+    );
+  },
+
+  // Draw screen
+  draw: function() {
+    UI.clear();
+    UI.header("E-PAPER TEST");
+
+    for (var i = 0; i < this.cells.length; i++) {
+      this.drawCell(i);
+    }
+
+    var now = Date.now();
+
+    var elapsed = this.started
+      ? Math.min(now - this.startTime, this.duration)
+      : 0;
+
+    var seconds = Math.floor(elapsed / 1000);
+
+    var status = "READY";
+
+    if (this.started && !this.finished) {
+      status = "RUNNING";
+    }
+
+    if (this.finished) {
+      status = "INVERTED";
+    }
+
+    UI.center(
+      status,
+      158,
+      10
+    );
+
+    UI.center(
+      Math.floor(seconds / 60) + ":" +
+      UI.pad(seconds % 60),
+      170,
+      10
+    );
+
+    UI.footer(
+      "BACK",
+      this.started ? "" : "START"
+    );
+  },
+
+  // Periodic update
+  tick: function() {
+    if (App.screen !== this) return;
+    if (!this.started || this.finished) return;
+
+    var now = Date.now();
+
+    // Overall test finished
+    if (now >= this.endTime) {
+      this.finish();
+      return;
+    }
+
+    var changed = false;
+
+    for (var i = 0; i < this.cells.length; i++) {
+      var cell = this.cells[i];
+
+      if (cell.stopped) continue;
+
+      // Stop refreshing this cell after its individual age
+      if (now - this.startTime >= cell.age) {
+        cell.stopped = true;
+        changed = true;
+        continue;
+      }
+
+      // Periodically invert cell
+      if (now - cell.lastFlip >= this.refreshInterval) {
+        cell.black = !cell.black;
+        cell.lastFlip = now;
+        cell.flips++;
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.draw();
+    }
+  },
+
+  // Final simultaneous inversion
+  finish: function() {
+    for (var i = 0; i < this.cells.length; i++) {
+      this.cells[i].black = !this.cells[i].black;
+    }
+
+    this.finished = true;
+    this.started = false;
+
+    this.draw();
+
+    Bangle.buzz(500);
+  },
+
+  // Buttons
+  v_button: function(b) {
+    if (b === UI.b_back) {
+      App.open(MenuScreen);
+      return;
+    }
+
+    if (b === UI.b_F1) {
+      this.start();
+      return;
+    }
+
+    if (b === UI.b_ok && !this.started) {
+      this.start();
+      return;
+    }
+
+    this.draw();
+  },
+
+  // Enter screen
+  show: function() {
+    this.init();
+    this.draw();
+  }
+};
+
 
 // ==================================================
 // APPOINTMENTS SCREEN
