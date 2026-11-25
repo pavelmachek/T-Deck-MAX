@@ -1900,14 +1900,13 @@ var CommandScreen = {
 // DEMO SCREEN
 // ==================================================
 
-
 var DemoScreen = {
   // Configuration
-  duration: 10 * 60 * 1000,
+  duration: 60 * 60 * 1000,
   refreshInterval: 10 * 1000,
 
-  minAge: 30 * 1000,
-  maxAge: 9 * 60 * 1000,
+  minAge: -1,
+  maxAge: -1,
 
   cols: 6,
   rows: 6,
@@ -1929,9 +1928,13 @@ var DemoScreen = {
   init: function() {
     this.cells = [];
 
+      this.minAge = 0;
+      this.maxAge = this.duration;
+      this.refreshInterval = this.duration / 60;
+
     for (var i = 0; i < this.cols * this.rows; i++) {
       this.cells.push({
-        black: Math.random() < 0.5,
+        black: Math.random() < 0.95,
         age: this.minAge + Math.random() * (this.maxAge - this.minAge),
         lastFlip: 0,
         stopped: false,
@@ -1974,19 +1977,12 @@ var DemoScreen = {
 
     g.setColor(cell.black ? 0 : 1, cell.black ? 0 : 1, cell.black ? 0 : 1);
     g.fillRect(
-      x + 2,
-      y + 2,
-      x + this.cellW - 2,
-      y + this.cellH - 2
-    );
-
-    // Grid border
-    g.setColor(0, 0, 0);
-    g.drawRect(
-      x, y,
+      x,
+      y,
       x + this.cellW,
       y + this.cellH
     );
+
   },
 
   // Draw screen
@@ -1995,8 +1991,18 @@ var DemoScreen = {
     UI.header("E-PAPER TEST");
 
     for (var i = 0; i < this.cells.length; i++) {
-      this.drawCell(i);
+        this.drawCell(i);
     }
+
+      {
+          var x, y;
+          g.setColor(1,1,1);
+          for (x = 0; x<this.rows; x++)
+              g.fillRect(this.x+x*this.cellW + 10, 0, this.x+x*this.cellW + 15, g.getHeight());
+          g.setColor(0,0,0);
+          for (y = 0; y<this.cols; y++)
+              g.fillRect(0, this.y+y*this.cellH + 8, g.getWidth(), this.y+y*this.cellH + 12);
+      }
 
     var now = Date.now();
     var elapsed = this.started
@@ -2010,7 +2016,6 @@ var DemoScreen = {
     if (this.finished) { status = "INVERTED"; }
 
     UI.center(status, 158, 10);
-    UI.center(Math.floor(seconds / 60) + ":" + UI.pad(seconds % 60), 70, 10);
 
     UI.footer("BACK", this.started ? "" : "START");
   },
@@ -2020,7 +2025,9 @@ var DemoScreen = {
     if (App.screen !== this) return;
     if (!this.started || this.finished) return;
 
-    var now = Date.now();
+      var now = Date.now();
+
+      print("Test percent",  (now - this.startTime) / this.duration);
 
     // Overall test finished
     if (now >= this.endTime) {
@@ -2036,7 +2043,8 @@ var DemoScreen = {
       if (cell.stopped) continue;
 
       // Stop refreshing this cell after its individual age
-      if (now - this.startTime >= cell.age) {
+        if (now - this.startTime >= cell.age) {
+            cell.black = !cell.black;
         cell.stopped = true;
           changed = true;
           print("Cell", i, "stops");
