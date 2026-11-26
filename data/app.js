@@ -906,6 +906,82 @@ var at = {
         if (at.powersave > 1)
             __enter_sleep(this.period, 3);
     },
+
+    weather: function() {
+    print("Weather: HTTP init");
+    at.cmd("AT+HTTPINIT", at.weather_1);
+},
+
+weather_1: function() {
+    print("Weather: Set URL");
+
+    at.cmd(
+        'AT+HTTPPARA="URL","http://api.open-meteo.com/v1/forecast?latitude=50.0755&longitude=14.4272&current=temperature_2m,relative_humidity_2m"',
+        at.weather_2
+    );
+},
+
+weather_2: function() {
+    print("Weather: HTTP GET");
+    at.cmd("AT+HTTPACTION=0", at.weather_3);
+},
+
+weather_3: function() {
+    print("Weather: Wait for HTTPACTION");
+
+    // HTTPACTION is usually an asynchronous URC.
+    // Wait until modem reports HTTP status and response length.
+    setTimeout(at.weather_4, 1000);
+},
+
+weather_4: function() {
+    print("Weather: Read response");
+
+    // Example response length: 450 bytes
+    at.cmd("AT+HTTPREAD=0,450", at.weather_5);
+},
+
+weather_5: function(response) {
+    print("Weather: Process JSON");
+
+    print(response);
+
+    // Extract JSON from modem response.
+    // Adapt this part to the actual response format
+    // returned by your at.cmd() implementation.
+
+    var jsonStart = response.indexOf("{");
+    var jsonEnd = response.lastIndexOf("}");
+
+    if (jsonStart >= 0 && jsonEnd > jsonStart) {
+        var jsonText = response.substring(jsonStart, jsonEnd + 1);
+
+        try {
+            var data = JSON.parse(jsonText);
+
+            print("Latitude: " + data.latitude);
+            print("Longitude: " + data.longitude);
+
+            if (data.current) {
+                print("Temperature: " +
+                    data.current.temperature_2m + " C");
+
+                print("Humidity: " +
+                    data.current.relative_humidity_2m + " %");
+            }
+        }
+        catch (e) {
+            print("Weather: JSON parse error");
+        }
+    }
+
+    print("Weather: HTTP cleanup");
+    at.cmd("AT+HTTPTERM", at.weather_done);
+},
+
+weather_done: function() {
+    print("Weather: Finished");
+},
     
     from_modem: function(flags, msg) {
         msg = this.sanitize(msg);
@@ -938,7 +1014,8 @@ var at = {
       }
 
       if (msg.startsWith("+CUSD:")) {
-        // FIXME: parse ussd
+          // FIXME: parse ussd
+          print("Ussd full: ", msg);
         this.on_ussd(msg.slice(10));
         return;
       }
