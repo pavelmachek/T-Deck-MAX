@@ -931,14 +931,14 @@ weather_3: function() {
 
     // HTTPACTION is usually an asynchronous URC.
     // Wait until modem reports HTTP status and response length.
-    setTimeout(at.weather_4, 1000);
+    setTimeout(at.weather_4, 10000);
 },
 
 weather_4: function() {
     print("Weather: Read response");
 
     // Example response length: 450 bytes
-    at.cmd("AT+HTTPREAD=0,450", at.weather_5);
+    at.cmd("AT+HTTPREAD=0,120", at.weather_5);
 },
 
 weather_5: function(response) {
@@ -981,6 +981,108 @@ weather_5: function(response) {
 
 weather_done: function() {
     print("Weather: Finished");
+},
+
+    ping: function() {
+    print("Ping: Start");
+
+    at.cmd('AT+CPING="8.8.8.8",1,1,64,1000,10000,255',
+           at.ping_1);
+},
+
+ping_1: function() {
+    print("Ping: Command accepted");
+
+    // FIXME: should catch ping output.
+    // Wait for asynchronous +CPING response
+    setTimeout(at.ping_timeout, 12000);
+},
+
+ping_timeout: function() {
+    print("Ping: Timeout - no response");
+},
+
+ping_result: function(line) {
+    print("Ping: Result received");
+
+    print(line);
+
+    // Example:
+    // +CPING: 1,8.8.8.8,92,110,114
+
+    var parts = line.split(",");
+
+    if (parts.length >= 5) {
+        var result = parseInt(parts[0].split(":")[1]);
+        var host = parts[1];
+        var min = parseInt(parts[2]);
+        var avg = parseInt(parts[3]);
+        var max = parseInt(parts[4]);
+
+        if (result == 1) {
+            print("Ping OK: " + host);
+            print("Min: " + min + " ms");
+            print("Avg: " + avg + " ms");
+            print("Max: " + max + " ms");
+            this.last_ok = Date.now();
+        }
+        else {
+            print("Ping failed");
+        }
+    }
+},
+
+    gprs: function() {
+    print("GPRS: Configure PDP context");
+
+    at.cmd('AT+CGDCONT=1,"IP","internet"',
+           at.gprs_1);
+},
+
+gprs_1: function() {
+    print("GPRS: Check network attachment");
+
+    at.cmd("AT+CGATT?", at.gprs_2);
+},
+
+gprs_2: function(response) {
+    print("GPRS: Process attachment status");
+
+    // Expected response:
+    // +CGATT: 1
+    //
+    // 1 = attached
+    // 0 = detached
+
+    if (response && response.indexOf("+CGATT: 1") >= 0) {
+        print("GPRS: Already attached");
+        at.gprs_done();
+    }
+    else {
+        print("GPRS: Not attached, attaching...");
+        at.cmd("AT+CGATT=1", at.gprs_3);
+    }
+},
+
+gprs_3: function() {
+    print("GPRS: Attach command accepted");
+
+    // Verify attachment
+    at.cmd("AT+CGATT?", at.gprs_4);
+},
+
+gprs_4: function(response) {
+    if (response && response.indexOf("+CGATT: 1") >= 0) {
+        print("GPRS: Successfully attached");
+        at.gprs_done();
+    }
+    else {
+        print("GPRS: Attachment failed");
+    }
+},
+
+gprs_done: function() {
+    print("GPRS: Ready");
 },
     
     from_modem: function(flags, msg) {

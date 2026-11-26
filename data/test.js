@@ -300,3 +300,4 @@ print(String.fromCharCode(65))
 App.screen = DemoScreen;
 App.screen.draw();
 
+at.cmd("AT+CGATT?", print);
