@@ -1084,6 +1084,75 @@ gprs_4: function(response) {
 gprs_done: function() {
     print("GPRS: Ready");
 },
+
+    sms: function(callback) {
+    this.sms_callback = callback;
+
+    print("SMS: Initialize");
+
+    at.cmd("AT+CMGF=1", at.sms_1);
+},
+
+sms_1: function() {
+    print("SMS: Select message storage");
+
+    at.cmd('AT+CPMS="SM","SM","SM"', at.sms_2);
+},
+
+sms_2: function() {
+    print("SMS: List messages");
+
+    at.cmd('AT+CMGL="ALL"', at.sms_3);
+},
+
+sms_3: function(response) {
+    print("SMS: Process message list");
+
+    at.sms_parse(response);
+
+    print("SMS: Listing complete");
+},
+
+    sms_parse: function(response) {
+    if (!response)
+        return;
+
+    var lines = response.split(/\r?\n/);
+    var msg = null;
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+
+        if (line.indexOf("+CMGL:") == 0) {
+
+            // Deliver previous message
+            if (msg)
+                this.sms_deliver(msg);
+
+            var p = line.substring(6).split(",");
+
+            msg = {
+                index: parseInt(p[0]),
+                status: p[1].replace(/"/g, ""),
+                sender: p[2].replace(/"/g, ""),
+                date: p[4].replace(/"/g, ""),
+                text: ""
+            };
+        }
+        else if (msg && line != "" &&
+                 line != "OK") {
+
+            if (msg.text != "")
+                msg.text += "\n";
+
+            msg.text += line;
+        }
+    }
+
+    // Deliver last message
+    if (msg)
+        this.sms_deliver(msg);
+},
     
     from_modem: function(flags, msg) {
         msg = this.sanitize(msg);
