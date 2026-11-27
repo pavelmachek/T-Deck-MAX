@@ -2525,36 +2525,6 @@ var AppointmentEditScreen = {
   }
 };
 
-// ==================================================
-// INITIALIZATION / EVENT ROUTING
-// ==================================================
-
-function paper_init() {
-  App.load();
-
-  Bangle.loadWidgets();
-  Bangle.drawWidgets();
-
-  var prev_button = 0;
-  Bangle.on("touch",function(button,xy) {
-    App.touch(button, xy);  
-  });
-
-  setInterval(function() {
-      if (App.screen && App.screen.tick) {
-          App.screen.tick();
-      }
-      if (App.screen && App.screen.tick60) {
-          App.screen.tick60();
-      }
-      ink.now();
-  },1000);
-
-  App.open(MenuScreen);
-}
-
-paper_init();
-
 /*
  * Example application: time display
  */
@@ -2702,8 +2672,12 @@ var DrawScreen = {
         DrawScreen.toolbar();
     },
 
-    touch: function(e) {
-        if (e.y < DrawScreen.WIDGETS || e.y > DrawScreen.TOOLBAR) return;
+    touch: function(button, e) {
+        if (!button) return;
+        if (e.y < DrawScreen.WIDGETS || e.y > DrawScreen.TOOLBAR) {
+            DrawScreen.drag(e);
+            return;
+        }
 
         if (e.x < 46) {
             print("Draw");
@@ -2730,7 +2704,7 @@ var DrawScreen = {
                 var y = e.y;
                 var x = e.x;
 
-                drawPoint(x, y,
+                DrawScreen.drawPoint(x, y,
                           DrawScreen.last ? DrawScreen.last.x : undefined,
                           DrawScreen.last ? DrawScreen.last.y : undefined);
 
@@ -3079,12 +3053,42 @@ var t = {
     }
 };
 
+
+// ==================================================
+// INITIALIZATION / EVENT ROUTING
+// ==================================================
+
+function paper_init() {
+  App.load();
+
+  Bangle.loadWidgets();
+  Bangle.drawWidgets();
+
+  var prev_button = 0;
+  Bangle.on("touch",function(button,xy) {
+    App.touch(button, xy);  
+  });
+
+  setInterval(function() {
+      if (App.screen && App.screen.tick) {
+          App.screen.tick();
+      }
+      if (App.screen && App.screen.tick60) {
+          App.screen.tick60();
+      }
+      ink.now();
+  },1000);
+
+  App.open(DrawScreen);
+}
+
+paper_init();
+
 g.reset();
 
 /*
  * Startup
  */
-
 
 function at_periodic() {
     print("at periodic");
