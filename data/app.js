@@ -1482,10 +1482,10 @@ var Storage = 0;
 // ==================================================
 
 var UI = { /* FIXME */
-  width: 176,
-  height: 176,
-  W: 176,
-  H: 176,
+  width: g.getWidth(),
+  height: g.getHeight(),
+  W: g.getWidth(),
+  H: g.getHeight(),
 
   b_F1: 0,
   b_up: 1,
@@ -2604,7 +2604,7 @@ allow brush selection and white/black color select.
 
 var DrawScreen = {
     WIDGETS: 0,
-    TOOLBAR: this.WIDGETS+26,
+    TOOLBAR: this.WIDGETS+52,
     color: 0,
     brush: 2,
     brushes: [1, 2, 4],
@@ -2673,7 +2673,11 @@ var DrawScreen = {
     },
 
     touch: function(button, e) {
-        if (!button) return;
+        if (!button) {
+            ink.now();
+            DrawScreen.last = null;
+            return;
+        }
         if (e.y < DrawScreen.WIDGETS || e.y > DrawScreen.TOOLBAR) {
             DrawScreen.drag(e);
             return;
@@ -2710,9 +2714,6 @@ var DrawScreen = {
 
                 DrawScreen.last = {x:x, y:y};
             } else touch(e);
-        } else {
-            ink.now();
-            DrawScreen.last = null;
         }
     }
 };
@@ -3076,7 +3077,7 @@ function paper_init() {
       if (App.screen && App.screen.tick60) {
           App.screen.tick60();
       }
-      ink.now();
+      //ink.now();
   },1000);
 
   App.open(DrawScreen);
