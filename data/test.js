@@ -301,3 +301,6 @@ App.screen = DemoScreen;
 App.screen.draw();
 
 at.cmd("AT+CGATT?", print);
+
+at.ping();
+at.weather();
